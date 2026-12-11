@@ -172,6 +172,7 @@ export default function App() {
 
   // New feature state
   const [rangePreset, setRangePreset] = useState<RangePreset>('2Y');
+  const prevRangeRef = useRef<RangePreset>(rangePreset);
   const [windowDays, setWindowDays] = useState<WindowDays>(90);
   const [windowEndIdx, setWindowEndIdx] = useState<number>(0);
   const [customTickers, setCustomTickers] = useState<Record<string, CustomTickerEntry>>({});
@@ -335,8 +336,47 @@ export default function App() {
     });
   }, [allDates, filteredReturns.dates, rangePreset]);
 
+  // Keep the first-run example independent of external CORS proxies.
+  const coreEntry = useCallback((ticker: string): CustomTickerEntry | null => {
+    if (!returnsData || !pricesData || !PRESETS[0].holdings.some((h) => h.ticker === ticker)) return null;
+    const dates = returnsData.dates;
+    const series = returnsData.series[ticker];
+    const meta = pricesData.tickers[ticker];
+    const last = series?.at(-1) ?? 0;
+    if (meta && series && series.length === dates.length && series.every((v) => Number.isFinite(v) && v > 0)
+        && Number.isFinite(meta.price) && meta.price > 0 && last > 0) {
+      return {
+        dates,
+        closes: series.map((v) => v / last * meta.price),
+        name: meta.name,
+        latestPrice: meta.price,
+        assetType: meta.type,
+        synthetic: returnsData.synthetic || pricesData.synthetic,
+      };
+    }
+    const example = syntheticTicker(ticker, dates);
+    return { ...example, latestPrice: example.closes.at(-1) ?? 0, synthetic: true };
+  }, [returnsData, pricesData]);
+
   const onLoadPreset = useCallback(async (preset: Preset) => {
     const targetRange = preset.range ?? rangePreset;
+    if (preset === PRESETS[0]) {
+      const entries: Record<string, CustomTickerEntry> = {};
+      const newHoldings: Holding[] = [];
+      for (const { ticker, allocation } of preset.holdings) {
+        const entry = coreEntry(ticker);
+        if (!entry) return;
+        entries[ticker] = entry;
+        newHoldings.push({ ticker, quantity: Math.round(preset.totalValue * allocation / entry.latestPrice * 100) / 100 });
+      }
+      if (preset.range) {
+        prevRangeRef.current = preset.range;
+        setRangePreset(preset.range);
+      }
+      setCustomTickers(entries);
+      setHoldings(newHoldings);
+      return;
+    }
     setHoldings([]);
     setCustomTickers({});
     if (preset.range) setRangePreset(preset.range);
@@ -373,7 +413,7 @@ export default function App() {
     }
     setCustomTickers(newCustomTickers);
     setHoldings(newHoldings);
-  }, [rangePreset, allDates, filteredReturns.dates, customTickers]);
+  }, [rangePreset, allDates, filteredReturns.dates, coreEntry]);
 
   // ── URL state persistence ─────────────────────────────────────────────────
   // Capture the hash synchronously before any effects fire.
@@ -403,8 +443,13 @@ export default function App() {
     setWindowDays(urlWindowDays);
 
     const refDates = returnsData.dates;
+    const isCorePortfolio = !EXTENDED_RANGES.has(range)
+      && urlHoldings.length === PRESETS[0].holdings.length
+      && PRESETS[0].holdings.every(({ ticker }) => urlHoldings.some((h) => h.ticker === ticker));
     Promise.all(
       urlHoldings.map(async ({ ticker }) => {
+        const example = isCorePortfolio ? coreEntry(ticker) : null;
+        if (example) return { ticker, fetched: example, isSynthetic: example.synthetic, latestPrice: example.latestPrice };
         let fetched = await fetchTickerData(ticker, range);
         let isSynthetic = false;
         if (!fetched) {
@@ -448,8 +493,7 @@ export default function App() {
 
   // Re-fetch all custom tickers whenever range changes so data always covers the selected span.
   const onAddTickerRef = useRef(onAddTicker);
-  onAddTickerRef.current = onAddTicker;
-  const prevRangeRef = useRef<RangePreset>(rangePreset);
+  useEffect(() => { onAddTickerRef.current = onAddTicker; }, [onAddTicker]);
   useEffect(() => {
     const prev = prevRangeRef.current;
     prevRangeRef.current = rangePreset;
@@ -627,7 +671,7 @@ export default function App() {
                 <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
                 </svg>
-                Some tickers are using synthetic data (live fetch unavailable). Correlation structure is realistic but prices are not real.
+                Some tickers use synthetic example data. Their prices and correlations do not represent market history.
               </div>
             )}
             <HoldingsTable
@@ -678,7 +722,7 @@ export default function App() {
 
       <footer className="max-w-6xl mx-auto px-4 sm:px-6 py-6 text-center text-xs text-gray-400 dark:text-gray-600 border-t border-gray-200 dark:border-gray-800 mt-4">
         {correlationData.synthetic
-          ? 'Using synthetic data — live market data unavailable in this environment.'
+          ? 'The bundled data uses synthetic examples, not historical market prices.'
           : 'Market data via yfinance (pre-built) and Yahoo Finance (live additions). Not financial advice.'}
       </footer>
     </div>
