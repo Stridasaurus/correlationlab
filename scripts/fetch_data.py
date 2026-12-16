@@ -26,6 +26,11 @@ TICKER_META: dict[str, dict[str, str]] = {
     "TRBCX": {"name": "T. Rowe Price Blue Chip Growth Fund", "type": "Mutual Fund"},
     "PRFDX": {"name": "T. Rowe Price Equity Income Fund", "type": "Mutual Fund"},
     "PRNHX": {"name": "T. Rowe Price New Horizons Fund", "type": "Mutual Fund"},
+    # Diversified Core preset (loaded on first visit from this bundled data)
+    "SPY":   {"name": "SPDR S&P 500 ETF Trust", "type": "ETF"},
+    "BND":   {"name": "Vanguard Total Bond Market ETF", "type": "ETF"},
+    "GLD":   {"name": "SPDR Gold Shares", "type": "ETF"},
+    "VWO":   {"name": "Vanguard FTSE Emerging Markets ETF", "type": "ETF"},
     # Examples of extended asset types (add more as needed):
     # "BTC":   {"name": "Bitcoin", "type": "Crypto"},
     # "GC":    {"name": "Gold Futures", "type": "Commodity"},
@@ -253,7 +258,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--tickers",
         nargs="+",
-        default=["VXUS", "VOO", "TRBCX", "PRFDX", "PRNHX"],
+        default=["VXUS", "VOO", "TRBCX", "PRFDX", "PRNHX", "SPY", "BND", "GLD", "VWO"],
     )
     parser.add_argument("--period", default="2y")
     parser.add_argument(
