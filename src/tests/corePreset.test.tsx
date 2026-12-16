@@ -5,6 +5,12 @@ import returns from '../../public/data/returns.json';
 import prices from '../../public/data/prices.json';
 import correlation from '../../public/data/correlation.json';
 
+// CI replaces public/data with live prices before testing, so the synthetic
+// notice appears only when the bundled data is synthetic or lacks the preset.
+const CORE = ['SPY', 'BND', 'GLD', 'VWO'];
+const expectSynthetic = returns.synthetic || prices.synthetic
+  || CORE.some((t) => !(t in returns.series) || !(t in prices.tickers));
+
 vi.mock('../components/ReturnsChart', () => ({ default: () => null }));
 vi.mock('../components/PortfolioChart', () => ({ default: () => null }));
 
@@ -26,8 +32,9 @@ it('loads and reloads Diversified Core without live endpoints and hides invalid 
   const { container, unmount } = render(<App />);
   const holdings = await screen.findByRole('heading', { name: 'Holdings' });
   const card = within(holdings.parentElement!.parentElement!);
-  for (const ticker of ['SPY', 'BND', 'GLD', 'VWO']) expect(await card.findByText(ticker)).toBeVisible();
-  expect(card.getByText(/synthetic example data/)).toBeVisible();
+  for (const ticker of CORE) expect(await card.findByText(ticker)).toBeVisible();
+  if (expectSynthetic) expect(card.getByText(/synthetic example data/)).toBeVisible();
+  else expect(card.queryByText(/synthetic example data/)).toBeNull();
   expect(fetchData).toHaveBeenCalledTimes(3);
   expect(container.textContent).not.toMatch(/NaN|Infinity|undefined/);
 
@@ -41,6 +48,7 @@ it('loads and reloads Diversified Core without live endpoints and hides invalid 
 
   unmount();
   render(<App />);
-  await screen.findByText(/synthetic example data/);
+  const reloaded = within((await screen.findByRole('heading', { name: 'Holdings' })).parentElement!.parentElement!);
+  for (const ticker of CORE) expect(await reloaded.findByText(ticker)).toBeVisible();
   expect(fetchData).toHaveBeenCalledTimes(6);
 });
