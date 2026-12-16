@@ -29,23 +29,29 @@ export default function SummaryStats({ data, series, rangeLabel }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatCard
-          label="Avg pairwise correlation"
-          value={avg.toFixed(3)}
-          sub={avg > 0.8 ? 'Highly concentrated' : avg > 0.5 ? 'Moderately diversified' : 'Well diversified'}
-        />
-        <StatCard
-          label="Most correlated pair"
-          value={`${mostCorrelated[2].toFixed(3)}`}
-          sub={`${mostCorrelated[0]} & ${mostCorrelated[1]}`}
-        />
-        <StatCard
-          label="Least correlated pair"
-          value={`${leastCorrelated[2].toFixed(3)}`}
-          sub={`${leastCorrelated[0]} & ${leastCorrelated[1]}`}
-        />
-      </div>
+      {Number.isFinite(avg) ? (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <StatCard
+            label="Avg pairwise correlation"
+            value={avg.toFixed(3)}
+            sub={avg > 0.8 ? 'Highly concentrated' : avg > 0.5 ? 'Moderately diversified' : 'Well diversified'}
+          />
+          <StatCard
+            label="Most correlated pair"
+            value={`${mostCorrelated[2].toFixed(3)}`}
+            sub={`${mostCorrelated[0]} & ${mostCorrelated[1]}`}
+          />
+          <StatCard
+            label="Least correlated pair"
+            value={`${leastCorrelated[2].toFixed(3)}`}
+            sub={`${leastCorrelated[0]} & ${leastCorrelated[1]}`}
+          />
+        </div>
+      ) : (
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          At least two tickers with enough varying prices in this window are needed for pairwise statistics.
+        </p>
+      )}
       {tickers.length > 0 && (
         <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4">
           <div className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">

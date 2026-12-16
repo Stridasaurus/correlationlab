@@ -58,6 +58,7 @@ export default function CorrelationHeatmap({ data }: Props) {
             </div>
             {tickers.map((_, j) => {
               const val = matrix[i][j];
+              const valid = Number.isFinite(val);
               const isHovered = tooltip?.i === i && tooltip?.j === j;
               return (
                 <div
@@ -70,14 +71,14 @@ export default function CorrelationHeatmap({ data }: Props) {
                   <div
                     className="w-full h-full flex items-center justify-center rounded-sm m-px text-xs font-mono font-semibold select-none"
                     style={{
-                      backgroundColor: corrColor(val),
-                      color: textColor(val),
+                      backgroundColor: valid ? corrColor(val) : undefined,
+                      color: valid ? textColor(val) : undefined,
                       minHeight: '50px',
                     }}
                   >
-                    {val.toFixed(2)}
+                    {valid ? val.toFixed(2) : '—'}
                   </div>
-                  {isHovered && (
+                  {isHovered && valid && (
                     <div className="absolute z-20 bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg text-xs shadow-lg whitespace-nowrap pointer-events-none">
                       <div className="font-semibold">{tickers[i]} × {tickers[j]}</div>
                       <div>r = {val.toFixed(4)}</div>
