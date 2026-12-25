@@ -1,0 +1,50 @@
+{
+  "tickers": {
+    "BND": {
+      "price": 70.76000213623047,
+      "name": "Vanguard Total Bond Market ETF",
+      "type": "ETF"
+    },
+    "GLD": {
+      "price": 332.44000244140625,
+      "name": "SPDR Gold Shares",
+      "type": "ETF"
+    },
+    "PRFDX": {
+      "price": 44.52000045776367,
+      "name": "T. Rowe Price Equity Income Fund",
+      "type": "Mutual Fund"
+    },
+    "PRNHX": {
+      "price": 49.54999923706055,
+      "name": "T. Rowe Price New Horizons Fund",
+      "type": "Mutual Fund"
+    },
+    "SPY": {
+      "price": 740.22998046875,
+      "name": "SPDR S&P 500 ETF Trust",
+      "type": "ETF"
+    },
+    "TRBCX": {
+      "price": 162.14999389648438,
+      "name": "T. Rowe Price Blue Chip Growth Fund",
+      "type": "Mutual Fund"
+    },
+    "VOO": {
+      "price": 680.6799926757812,
+      "name": "Vanguard S&P 500 ETF",
+      "type": "ETF"
+    },
+    "VWO": {
+      "price": 52.529998779296875,
+      "name": "Vanguard FTSE Emerging Markets ETF",
+      "type": "ETF"
+    },
+    "VXUS": {
+      "price": 78.5,
+      "name": "Vanguard Total International Stock ETF",
+      "type": "ETF"
+    }
+  },
+  "synthetic": false
+}
